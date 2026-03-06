@@ -140,10 +140,7 @@ export function SettingsDisplaySection({
   };
 
   const selectScrollbackPreset = (rawValue: string) => {
-    if (scrollbackUnlimited) {
-      return;
-    }
-    if (rawValue === "custom") {
+    if (scrollbackUnlimited || rawValue === "custom") {
       return;
     }
     const parsed = Number(rawValue);
@@ -534,6 +531,43 @@ export function SettingsDisplaySection({
           }
         />
       </SettingsToggleRow>
+      <SettingsToggleRow
+        title="Show sub-agent sessions in sidebar"
+        subtitle="Show or hide spawned sub-agent sessions beneath their parent thread."
+      >
+        <SettingsToggleSwitch
+          pressed={appSettings.showSubagentSessions}
+          onClick={() =>
+            void onUpdateAppSettings({
+              ...appSettings,
+              showSubagentSessions: !appSettings.showSubagentSessions,
+            })
+          }
+        />
+      </SettingsToggleRow>
+      <div className="settings-field">
+        <label className="settings-field-label" htmlFor="settings-sync-mode-select">
+          Settings sync mode
+        </label>
+        <select
+          id="settings-sync-mode-select"
+          className="settings-select"
+          value={appSettings.syncMode}
+          onChange={(event) =>
+            void onUpdateAppSettings({
+              ...appSettings,
+              syncMode: event.target.value as AppSettings["syncMode"],
+            })
+          }
+        >
+          <option value="app_authoritative">App authoritative</option>
+          <option value="bidirectional">Bidirectional</option>
+        </select>
+        <div className="settings-help">
+          App authoritative keeps CodexMonitor as the source of truth. Bidirectional preserves
+          direct file edits when possible and syncs changes both ways.
+        </div>
+      </div>
       <div className="settings-sound-actions">
         <button
           type="button"

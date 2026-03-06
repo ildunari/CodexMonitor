@@ -28,7 +28,7 @@ const statusMap = {
 };
 
 const baseProps = {
-  rows: [{ thread, depth: 0, workspaceId: "ws-1" }],
+  rows: [{ thread, depth: 0, hasChildren: false, workspaceId: "ws-1" }],
   activeWorkspaceId: "ws-1",
   activeThreadId: "thread-1",
   threadStatusById: statusMap,
@@ -86,8 +86,8 @@ describe("PinnedThreadList", () => {
       <PinnedThreadList
         {...baseProps}
         rows={[
-          { thread, depth: 0, workspaceId: "ws-1" },
-          { thread: otherThread, depth: 0, workspaceId: "ws-2" },
+          { thread, depth: 0, hasChildren: false, workspaceId: "ws-1" },
+          { thread: otherThread, depth: 0, hasChildren: false, workspaceId: "ws-2" },
         ]}
         onSelectThread={onSelectThread}
         onShowThreadMenu={onShowThreadMenu}
@@ -116,7 +116,7 @@ describe("PinnedThreadList", () => {
     const { container } = render(
       <PinnedThreadList
         {...baseProps}
-        rows={[{ thread: otherThread, depth: 0, workspaceId: "ws-2" }]}
+        rows={[{ thread: otherThread, depth: 0, hasChildren: false, workspaceId: "ws-2" }]}
         threadStatusById={{
           "thread-1": { isProcessing: false, hasUnread: false, isReviewing: true },
           "thread-2": { isProcessing: true, hasUnread: false, isReviewing: false },
@@ -132,21 +132,21 @@ describe("PinnedThreadList", () => {
     expect(row?.querySelector(".thread-status")?.className).not.toContain("processing");
   });
 
-  it("toggles descendant visibility for pinned rows with sub-agents", () => {
+  it("routes collapse toggles for pinned rows with sub-agents", () => {
+    const onToggleThreadChildren = vi.fn();
     render(
       <PinnedThreadList
         {...baseProps}
         rows={[
-          { thread, depth: 0, workspaceId: "ws-1" },
-          { thread: nestedThread, depth: 1, workspaceId: "ws-1" },
+          { thread, depth: 0, hasChildren: true, workspaceId: "ws-1" },
+          { thread: nestedThread, depth: 1, hasChildren: false, workspaceId: "ws-1" },
         ]}
+        onToggleThreadChildren={onToggleThreadChildren}
       />,
     );
 
     expect(screen.getByText("Pinned Nested")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Hide sub-agents" }));
-    expect(screen.queryByText("Pinned Nested")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show sub-agents" }));
-    expect(screen.getByText("Pinned Nested")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sub-agent sessions" }));
+    expect(onToggleThreadChildren).toHaveBeenCalledWith("ws-1", "thread-1");
   });
 });

@@ -24,7 +24,7 @@ const statusMap = {
 const baseProps = {
   workspaceId: "ws-1",
   pinnedRows: [],
-  unpinnedRows: [{ thread, depth: 0 }],
+  unpinnedRows: [{ thread, depth: 0, hasChildren: false }],
   totalThreadRoots: 1,
   isExpanded: false,
   nextCursor: null,
@@ -115,8 +115,8 @@ describe("ThreadList", () => {
         {...baseProps}
         nested
         unpinnedRows={[
-          { thread, depth: 0 },
-          { thread: nestedThread, depth: 1 },
+          { thread, depth: 0, hasChildren: true },
+          { thread: nestedThread, depth: 1, hasChildren: false },
         ]}
         onShowThreadMenu={onShowThreadMenu}
       />,
@@ -157,31 +157,28 @@ describe("ThreadList", () => {
     expect(row?.querySelector(".thread-status")?.className).not.toContain("processing");
   });
 
-  it("toggles sub-agent descendants for parent rows", () => {
-    const { getByText, queryByText, getByRole } = render(
+  it("routes sub-agent collapse toggles for parent rows", () => {
+    const onToggleThreadChildren = vi.fn();
+    const { getByText, getByRole } = render(
       <ThreadList
         {...baseProps}
         unpinnedRows={[
-          { thread, depth: 0 },
-          { thread: nestedThread, depth: 1 },
+          { thread, depth: 0, hasChildren: true },
+          { thread: nestedThread, depth: 1, hasChildren: false },
         ]}
+        onToggleThreadChildren={onToggleThreadChildren}
       />,
     );
 
     expect(getByText("Nested Agent")).toBeTruthy();
-    const hideButton = getByRole("button", { name: "Hide sub-agents" });
-    fireEvent.click(hideButton);
-    expect(queryByText("Nested Agent")).toBeNull();
-
-    const showButton = getByRole("button", { name: "Show sub-agents" });
-    fireEvent.click(showButton);
-    expect(getByText("Nested Agent")).toBeTruthy();
+    fireEvent.click(getByRole("button", { name: "Collapse sub-agent sessions" }));
+    expect(onToggleThreadChildren).toHaveBeenCalledWith("ws-1", "thread-1");
   });
 
   it("does not show sub-agent toggle for rows without descendants", () => {
     const { queryByRole } = render(<ThreadList {...baseProps} />);
 
-    expect(queryByRole("button", { name: "Hide sub-agents" })).toBeNull();
-    expect(queryByRole("button", { name: "Show sub-agents" })).toBeNull();
+    expect(queryByRole("button", { name: "Collapse sub-agent sessions" })).toBeNull();
+    expect(queryByRole("button", { name: "Expand sub-agent sessions" })).toBeNull();
   });
 });
